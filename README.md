@@ -1,4 +1,5 @@
 # California License Plate Checker
+![CI](https://github.com/brivera2524/california-plate-checker/actions/workflows/ci.yml/badge.svg)
 
 This Python script automates the process of checking license plate availability via the California DMV website. It uses asyncio and aiohttp to perform high-speed, parallel requests, ensuring efficient validation of multiple plates at once. Results are saved to a CSV file for easy review.
 
