@@ -23,13 +23,21 @@ UNKNOWN_COLOR: str = Fore.YELLOW
 # OpenAI settings
 OPENAI_MODEL: str = "gpt-3.5-turbo"
 
-OPENAI_PROMPT_TEMPLATE: str =  (
-        "Generate a list of {num_plates} creative license plate ideas related to '{topic}'. "
-        f"Each plate must be between {MIN_PLATE_LENGTH} and {MAX_PLATE_LENGTH} characters long, "
-        "using only letters and numbers. Return only the list, one plate per line."
-        "Do not number the list, or include any other characters."
-        "Do not use the number 0 (zero) in any plate."
-    )
+OPENAI_PROMPT_TEMPLATE: str = (
+    "Generate a list of {num_plates} creative license plate ideas related to the users topic of: '{topic}'. "
+    f"Each plate must be between {MIN_PLATE_LENGTH} and {MAX_PLATE_LENGTH} characters long, "
+    "using only alphabetical letters (A-Z). NEVER include number characters (0-9) in any plate. "
+    "Prioritize whole words, or combinations of words. Avoid gibberish or convoluted plates. "
+    'Return a JSON object with a single key "plates" whose value is an array of strings. '
+    'Example: {{"plates": ["CAT", "SURFER", "DAWG"]}}'
+)
+
+CHAR_SUBSTITUTIONS = {
+    "a": "4",
+    "e": "3",
+    "s": "5",
+    "i": "1"
+}
 
 # URLs
 REFERER_URL: str = "https://www.dmv.ca.gov/wasapp/ipp2/initPers.do"

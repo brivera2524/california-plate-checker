@@ -1,10 +1,9 @@
 """
-plate_generator.py
-
-This file contains functionality for generating license plate ideas using OpenAI based on a given topic.
+Generate license plate ideas from a topic using OpenAI.
 """
 
-import asyncio
+import json
+from json import JSONDecodeError
 from typing import List, Optional
 from openai import AsyncOpenAI
 from dotenv import load_dotenv
@@ -38,22 +37,32 @@ async def generate_plates_from_topic(topic: str, num_plates: int) -> List[str]:
         topic=topic,
     )
     try:
-        # Make the API call asynchronously.
         response = await client.chat.completions.create(
             model=OPENAI_MODEL,
             messages=[{"role": "user", "content": prompt}],
+            response_format={"type": "json_object"},
         )
-        # Extract the generated plates.
-        plates = response.choices[0].message.content.strip().splitlines()
-        # Filter and clean the list.
+        content = response.choices[0].message.content
+        data = json.loads(content)
+        if "plates" not in data:
+            raise ValueError("OpenAI response JSON must include a 'plates' array.")
+        plates = data["plates"]
+        if not isinstance(plates, list):
+            raise ValueError("OpenAI response JSON must include a 'plates' array.")
+
         valid_plates = [
-            plate.strip().lower() for plate in plates
-            if MIN_PLATE_LENGTH <= len(plate.strip()) <= MAX_PLATE_LENGTH and plate.strip().isalnum()
+            p.strip().lower() for p in plates
+            if isinstance(p, str) and MIN_PLATE_LENGTH <= len(p.strip()) <= MAX_PLATE_LENGTH and p.strip().isalnum()
         ]
         print(f"\nGenerated {len(valid_plates)} valid plates for topic '{topic}': {valid_plates}\n")
         return valid_plates
+    except JSONDecodeError as e:
+        print(f"OpenAI returned malformed JSON: {str(e)}")
+        return []
+    except ValueError as e:
+        print(f"OpenAI returned an invalid plate response: {str(e)}")
+        return []
 
     except Exception as e:
         print(f"Failed to generate plates with OpenAI: {str(e)}")
-        
         return [] 

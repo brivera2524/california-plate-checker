@@ -6,8 +6,14 @@ This file contains utility functions for loading license plate data from files a
 
 import os
 import csv
-from typing import List, Dict, Any
-from .config import MIN_PLATE_LENGTH, MAX_PLATE_LENGTH
+from typing import List, Dict
+from itertools import product
+from .config import MIN_PLATE_LENGTH, MAX_PLATE_LENGTH, CHAR_SUBSTITUTIONS
+
+
+def normalize_plate(value: str) -> str:
+    """Normalize a user-provided plate candidate for validation and output."""
+    return value.strip().lower()
 
 
 def load_plates_from_text(filepath: str) -> List[str]:
@@ -20,25 +26,22 @@ def load_plates_from_text(filepath: str) -> List[str]:
     Returns:
         List[str]: A sorted list of valid plate candidates filtered by length and sorted.
     """
-    # If file exists, open it.
-    if os.path.exists(filepath):
-        # Load the modern word list.
-        with open(filepath) as f:
-            all_words = f.read().splitlines()
+    if not os.path.exists(filepath):
+        raise FileNotFoundError(f"Input file not found: {filepath}")
 
-        # Filter words of length 2 to 7.
-        test_list = [word.lower() for word in all_words if MIN_PLATE_LENGTH <= len(word) <= MAX_PLATE_LENGTH]
-        
-        # Sort by length (descending), then alphabetically.
-        test_list = sorted(test_list, key=lambda word: (-len(word), word))
+    with open(filepath, encoding="utf-8") as f:
+        all_words = f.read().splitlines()
 
-        print(f"\nTotal words found: {len(test_list)}\n")
-        
-        return test_list
-        
-    else:
-        print("Failed to Find text file.")
-        quit()
+    test_list = {
+        normalize_plate(word)
+        for word in all_words
+        if MIN_PLATE_LENGTH <= len(normalize_plate(word)) <= MAX_PLATE_LENGTH
+        and normalize_plate(word).isalnum()
+    }
+    sorted_plates = sorted(test_list, key=lambda word: (-len(word), word))
+
+    print(f"\nTotal words found: {len(sorted_plates)}\n")
+    return sorted_plates
 
 
 def save_to_file(results: Dict[str, str], save_file_path: str) -> None:
@@ -75,3 +78,18 @@ def save_to_file(results: Dict[str, str], save_file_path: str) -> None:
                 writer.writerow([plate, status])
     except IOError as e:
         raise IOError(f"Failed to write to file {save_file_path}: {str(e)}") 
+    
+
+def expand_plates(plates: list[str]) -> list[str]:
+    expanded = set()
+    for plate in plates:
+        normalized_plate = normalize_plate(plate)
+        options = []
+        for char in normalized_plate:
+            sub = CHAR_SUBSTITUTIONS.get(char)
+            options.append([char, sub] if sub else [char])
+
+        for combo in product(*options):
+            expanded.add("".join(combo))
+
+    return sorted(expanded, key=lambda word: (-len(word), word))
