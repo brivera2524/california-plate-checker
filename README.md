@@ -1,89 +1,102 @@
-# California License Plate Checker  
+# California License Plate Checker
 
-![CI](https://github.com/brivera2524/california-plate-checker/actions/workflows/ci.yml/badge.svg)  
+![CI](https://github.com/brivera2524/california-plate-checker/actions/workflows/ci.yml/badge.svg)
 
-A Python application demonstrating **asynchronous programming, parallel task execution, testing, and CLI design**.  
-It validates batches of license plates via the California DMV site and saves results to CSV.  
-The project emphasizes scalable, maintainable code practices with automated tests and CI.  
+A Python CLI application demonstrating **asynchronous programming, worker queues, HTTP sessions, testing, and CLI design**. It validates batches of California personalized license plate candidates, optionally generates ideas with OpenAI, and writes structured CSV results.
 
----
+This project is intended as an educational async Python portfolio project. Use it responsibly: keep worker counts low, avoid high-volume requests, respect public-service websites, and do not treat results as official DMV records.
 
-## Features  
-- **Asynchronous Workers**: Uses `asyncio` + `aiohttp` for efficient, non-blocking requests  
-- **Concurrent Execution**: Multi-worker setup to process large input sets quickly  
-- **Input Validation**: Filters and normalizes plate numbers before processing  
-- **Command Line Interface (CLI)**: Flexible options for input, output, and concurrency  
-- **CSV Export**: Structured results for analysis or record-keeping  
-- **Automated Testing & CI**: Pytest suite with async tests and GitHub Actions workflow  
+## Features
 
----
+- **Asynchronous workers** with `asyncio` and `aiohttp`
+- **Concurrent queue processing** for batch plate checks
+- **Input validation** for normalized 2-7 character alphanumeric candidates
+- **Optional OpenAI generation** from a topic prompt
+- **Optional leet-style expansion** with `--expand`
+- **CSV export** for structured results
+- **Automated tests and CI** with `pytest` and GitHub Actions
 
-## Requirements  
-- Python 3.9+  
-- Dependencies in `requirements.txt`  
+## Setup
 
-For development & testing:  
 ```bash
-pip install -r requirements-dev.txt
-```  
-
----
-
-## Usage  
-Clone the repository and install dependencies:  
-```bash
+git clone https://github.com/brivera2524/california-plate-checker.git
+cd california-plate-checker
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-```  
-
-Run with a text file of plate numbers:  
-```bash
-python run.py -i plates.txt -o results.csv -w 5
-```  
-
-Or run as a module:  
-```bash
-python -m plate_checker -i plates.txt -o results.csv -w 5
-```  
-
-### Arguments  
-| Argument | Short | Long       | Description                        | Default |
-|----------|-------|------------|------------------------------------|---------|
-| `-i`     |       | `--input`  | Input file with plate numbers      | Required if not using `-t` |
-| `-t`     |       | `--topic`  | (Optional) Generate plate ideas with OpenAI | Requires `-n` |
-| `-n`     |       | `--num-plates` | Number of plates to generate (with `-t`) | Required with `-t` |
-| `-o`     |       | `--output` | Output CSV file                    | Required |
-| `-w`     |       | `--workers`| Number of concurrent workers       | `10` |  
-
----
-
-## Testing  
-Run the test suite:  
-```bash
-pytest
-```  
-
-The CI pipeline runs automatically on every push and pull request.  
-It checks multiple Python versions and ensures all tests pass before merging.  
-
----
-
-## Project Structure  
+pip install -r requirements-dev.txt
 ```
+
+To use OpenAI topic generation, create a `.env` file:
+
+```env
+OPENAI_API_KEY=your_api_key_here
+```
+
+## Usage
+
+Run with a text file of plate candidates:
+
+```bash
+python -m plate_checker -i test_plates.txt -o results.csv -w 5
+```
+
+Generate candidates from a topic with OpenAI:
+
+```bash
+python -m plate_checker -t surfing -n 20 -o results.csv -w 5
+```
+
+Expand candidates with leet-style substitutions before checking:
+
+```bash
+python -m plate_checker -i test_plates.txt -o results.csv --expand
+```
+
+`run.py` is also available as a convenience wrapper:
+
+```bash
+python run.py -i test_plates.txt -o results.csv
+```
+
+### Arguments
+
+| Short | Long | Description | Default |
+| --- | --- | --- | --- |
+| `-i` | `--input` | Input file with plate candidates | Required if not using `-t` |
+| `-t` | `--topic` | Generate plate ideas with OpenAI | Required if not using `-i` |
+| `-n` | `--num-plates` | Number of OpenAI candidates to generate | Required with `-t` |
+| `-o` | `--output` | Output CSV file | Required |
+| `-w` | `--workers` | Number of concurrent workers | `10` |
+| `-e` | `--expand` | Expand candidates using letter/number substitutions | Disabled |
+
+## Testing
+
+```bash
+python -m pytest --basetemp .pytest-tmp
+```
+
+Tests use mocked worker sessions and OpenAI responses. No live DMV or OpenAI requests are required for CI.
+
+## Project Structure
+
+```text
 .
-├── README.md
-├── run.py
-├── plate_checker/
-│   ├── __init__.py
-│   ├── __main__.py
-│   ├── config.py
-│   ├── utils.py
-│   ├── worker.py
-│   └── plate_generator.py
-├── tests/
-│   ├── test_utils.py
-│   ├── test_worker.py
-│   └── test_main.py
-├── requirements.txt
-├── requirements-dev.txt
-└── test_plates.txt
-```  
+|-- README.md
+|-- run.py
+|-- test_plates.txt
+|-- pytest.ini
+|-- plate_checker/
+|   |-- __main__.py
+|   |-- config.py
+|   |-- plate_generator.py
+|   |-- utils.py
+|   `-- worker.py
+|-- tests/
+|   |-- test_main.py
+|   |-- test_plate_generator.py
+|   |-- test_utils.py
+|   `-- test_worker.py
+|-- requirements.txt
+`-- requirements-dev.txt
+```

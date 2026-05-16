@@ -22,6 +22,8 @@ wheels/
 
 # Virtual Environment
 .env
+.env.*
+!.env.example
 .venv
 env/
 venv/
@@ -36,3 +38,10 @@ ENV/
 # OS
 .DS_Store
 Thumbs.db 
+
+# Generated outputs and test artifacts
+*.csv
+.pytest_cache/
+.pytest-tmp*/
+pytest-cache-files-*/
+.coverage

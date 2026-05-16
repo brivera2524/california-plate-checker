@@ -6,7 +6,7 @@ This file defines the Worker class for handling asynchronous license plate avail
 
 import asyncio
 import aiohttp
-from typing import Dict, Any
+from typing import Dict
 from colorama import Style
 from .config import CHECK_URL_YARL, INITIAL_PAYLOAD, INITIAL_HEADERS, HEADERS, PAYLOAD_TEMPLATE, AVAILABLE_COLOR, UNAVAILABLE_COLOR, UNKNOWN_COLOR
 
@@ -29,9 +29,8 @@ class Worker:
         """
         self.session = session
         self.queue = queue
-        # Retrieve the JSESSIONID cookie from the session.
-        self.id = self.session.cookie_jar.filter_cookies(CHECK_URL_YARL).get("JSESSIONID").value
-        print(f"Worker initiated with JSESSIONID: {self.id}")
+        session_cookie = self.session.cookie_jar.filter_cookies(CHECK_URL_YARL).get("JSESSIONID")
+        self.id = session_cookie.value if session_cookie else None
 
     @classmethod
     async def create(cls, queue: asyncio.Queue) -> 'Worker':
@@ -95,7 +94,6 @@ class Worker:
         """
         new_payload = PAYLOAD_TEMPLATE.copy()
 
-        # Populate the payload
         for i, character in enumerate(plate_number):
             new_payload[f'plateChar{i}'] = character
         return new_payload 

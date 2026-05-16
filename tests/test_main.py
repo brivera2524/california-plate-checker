@@ -45,9 +45,41 @@ async def test_main_happy_path_writes_csv(monkeypatch, tmp_path):
     assert any(r == ["dog", "AVAILABLE"] for r in rows[1:])
 
 
+@pytest.mark.asyncio
+async def test_main_expands_candidates_before_processing(monkeypatch, tmp_path):
+    infile = tmp_path / "plates.txt"
+    infile.write_text("SI\n")
+    outfile = tmp_path / "out.csv"
+
+    import plate_checker.__main__ as main_mod
+    monkeypatch.setattr(main_mod, "Worker", DummyWorker)
+
+    await main(str(infile), str(outfile), workers=1, topic=None, num_plates=None, expand=True)
+
+    rows = list(csv.reader(outfile.open()))
+    processed_plates = {row[0] for row in rows[1:]}
+    assert processed_plates == {"51", "5i", "s1", "si"}
+
+
 def test_cli_mutual_exclusive(tmp_path):
     import subprocess, sys
     infile = tmp_path / "plates.txt"; infile.write_text("CAT\n")
     cmd = [sys.executable, "-m", "plate_checker", "-i", str(infile), "-t", "animals", "-o", str(tmp_path/"o.csv")]
     p = subprocess.run(cmd, capture_output=True, text=True)
     assert p.returncode != 0
+
+
+def test_cli_topic_requires_num_plates(tmp_path):
+    import subprocess, sys
+    cmd = [sys.executable, "-m", "plate_checker", "-t", "animals", "-o", str(tmp_path/"o.csv")]
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    assert p.returncode != 0
+    assert "num-plates" in p.stderr
+
+
+def test_cli_help_lists_expand_flag():
+    import subprocess, sys
+    cmd = [sys.executable, "-m", "plate_checker", "--help"]
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    assert p.returncode == 0
+    assert "--expand" in p.stdout
