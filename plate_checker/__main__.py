@@ -10,13 +10,13 @@ import argparse
 from typing import List, Dict, Optional
 import shutil
 from time import time
-from .utils import load_plates_from_text, save_to_file
+from .utils import load_plates_from_text, save_to_file, expand_plates
 from .plate_generator import generate_plates_from_topic
 from .worker import Worker
 from .config import DEFAULT_NUM_WORKERS
 
 
-async def main(input_file: Optional[str], output_file: str, workers: int, topic: Optional[str] = None, num_plates: Optional[int] = None) -> None:
+async def main(input_file: Optional[str], output_file: str, workers: int, topic: Optional[str] = None, num_plates: Optional[int] = None, expand: Optional[bool] = False) -> None:
     """
     Process license plate availability checks using multiple workers.
 
@@ -42,6 +42,13 @@ async def main(input_file: Optional[str], output_file: str, workers: int, topic:
     if not plates:
         print("No plates to process. Exiting.")
         return
+    
+    if expand == True:
+        old_plate_count = str(len(plates))
+        plates = expand_plates(plates)
+        new_plate_count = str(len(plates))
+        print(f"Plates expanded from {old_plate_count} to {new_plate_count}")
+        
 
     # Initialize the task queue for workers.
     queue: asyncio.Queue = asyncio.Queue()
@@ -57,7 +64,8 @@ async def main(input_file: Optional[str], output_file: str, workers: int, topic:
     
     # Print another full-width separator line with a newline.
     print("-" * terminal_width, "\n")
-    
+
+ 
     print("Searching for valid plates:\n")
     
     # Add plate numbers to the queue for processing.
@@ -98,10 +106,11 @@ if __name__ == "__main__":
     parser.add_argument("-o", "--output", type=str, required=True, help="Output CSV file for results.")
     parser.add_argument("-n", "--num-plates", type=int, help="Number of plates to generate (required if topic is used).")
     parser.add_argument("-w", "--workers", type=int, default=DEFAULT_NUM_WORKERS, help="Number of concurrent workers (optional, default=10).")
+    parser.add_argument("-e", "--expand", type=bool, default=False, help="Expand using leet-style number/letter substitutions. I.E. 'SUPER' -> '5UP3R'")
 
     args = parser.parse_args()
     
     if args.topic and args.num_plates is None:
         parser.error("When using -t/--topic, you must specify -n/--num-plates.")
     
-    asyncio.run(main(args.input, args.output, args.workers, args.topic, args.num_plates)) 
+    asyncio.run(main(args.input, args.output, args.workers, args.topic, args.num_plates, args.expand)) 

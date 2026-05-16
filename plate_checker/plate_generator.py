@@ -5,6 +5,7 @@ This file contains functionality for generating license plate ideas using OpenAI
 """
 
 import asyncio
+import json
 from typing import List, Optional
 from openai import AsyncOpenAI
 from dotenv import load_dotenv
@@ -38,17 +39,16 @@ async def generate_plates_from_topic(topic: str, num_plates: int) -> List[str]:
         topic=topic,
     )
     try:
-        # Make the API call asynchronously.
         response = await client.chat.completions.create(
             model=OPENAI_MODEL,
             messages=[{"role": "user", "content": prompt}],
+            response_format={"type": "json_object"},
         )
-        # Extract the generated plates.
-        plates = response.choices[0].message.content.strip().splitlines()
-        # Filter and clean the list.
+        data = json.loads(response.choices[0].message.content)
+        plates = data.get("plates", [])
         valid_plates = [
-            plate.strip().lower() for plate in plates
-            if MIN_PLATE_LENGTH <= len(plate.strip()) <= MAX_PLATE_LENGTH and plate.strip().isalnum()
+            p.strip().lower() for p in plates
+            if isinstance(p, str) and MIN_PLATE_LENGTH <= len(p.strip()) <= MAX_PLATE_LENGTH and p.strip().isalnum()
         ]
         print(f"\nGenerated {len(valid_plates)} valid plates for topic '{topic}': {valid_plates}\n")
         return valid_plates

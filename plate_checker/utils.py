@@ -6,8 +6,10 @@ This file contains utility functions for loading license plate data from files a
 
 import os
 import csv
-from typing import List, Dict, Any
-from .config import MIN_PLATE_LENGTH, MAX_PLATE_LENGTH
+from typing import List, Dict
+from itertools import product
+from .config import MIN_PLATE_LENGTH, MAX_PLATE_LENGTH, CHAR_SUBSTITUTIONS
+
 
 
 def load_plates_from_text(filepath: str) -> List[str]:
@@ -75,3 +77,35 @@ def save_to_file(results: Dict[str, str], save_file_path: str) -> None:
                 writer.writerow([plate, status])
     except IOError as e:
         raise IOError(f"Failed to write to file {save_file_path}: {str(e)}") 
+    
+
+def expand_plates(plates: list[str]) -> list[str]:
+    expanded = []
+    for plate in plates:
+        # Build options for each position: [original] or [original, substitution]
+        options = []
+        for char in plate:
+            sub = CHAR_SUBSTITUTIONS.get(char)
+            options.append([char, sub] if sub else [char])
+        
+        # product gives every combination across all positions
+        for combo in product(*options):
+            expanded.append("".join(combo))
+    
+    return expanded
+
+
+# EASY
+# 3ASY
+# E4SY
+# EA5Y
+# 34SY
+# 3A5Y
+# E45Y
+# 345Y
+                
+
+if __name__ == "__main__":
+    plates = ["EASY"]
+    plates = expand_plates(plates)
+    print(plates)
